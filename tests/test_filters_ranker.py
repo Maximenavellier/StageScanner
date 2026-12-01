@@ -1,0 +1,192 @@
+from __future__ import annotations
+
+from src.filters import filter_offer, load_criteria
+from src.models import Offer
+from src.ranker import load_companies, rank_and_sort
+from src.storage.state import SeenStateStore
+
+
+def test_strict_duration_accepts_3_months_and_may_july_2027():
+    criteria = load_criteria()
+    o1 = Offer(
+        title="Stage Data Analyst (3 mois)",
+        company="Decathlon",
+        location="Villeneuve-d'Ascq",
+        url="https://example.com/1",
+        source="Test",
+        description="Stage de 3 mois de mai à juillet 2027. Tickets restaurant et hybride.",
+        contract_type="Stage",
+    )
+    ok, reason = filter_offer(o1, criteria)
+    assert ok, reason
+    assert o1.geo_tier == "priority"
+
+    o2 = Offer(
+        title="Stage Business Intelligence Power BI",
+        company="Alstom",
+        location="Valenciennes",
+        url="https://example.com/2",
+        source="Test",
+        description="Stage dès mai 2027 à juillet 2027 sur le site de Petite-Forêt.",
+        contract_type="Stage",
+    )
+    ok2, reason2 = filter_offer(o2, criteria)
+    assert ok2, reason2
+    assert o2.geo_tier == "priority"
+
+
+def test_strict_duration_rejects_6_months_and_unspecified():
+    criteria = load_criteria()
+    o_six = Offer(
+        title="Stage Data Analyst",
+        company="Leroy Merlin",
+        location="Lille",
+        url="https://example.com/6m",
+        source="Test",
+        description="Stage de fin d'études de 6 mois à pourvoir dès que possible.",
+        contract_type="Stage",
+    )
+    ok, _ = filter_offer(o_six, criteria)
+    assert not ok
+
+    o_range = Offer(
+        title="Stage Data Analyst",
+        company="Leroy Merlin",
+        location="Lille",
+        url="https://example.com/3to6",
+        source="Test",
+        description="Stage de 3 à 6 mois.",
+        contract_type="Stage",
+    )
+    ok_r, _ = filter_offer(o_range, criteria)
+    assert not ok_r
+
+    o_missing = Offer(
+        title="Stage Data Analyst",
+        company="OVHcloud",
+        location="Roubaix",
+        url="https://example.com/nodur",
+        source="Test",
+        description="Rejoignez notre équipe BI pour analyser nos KPI.",
+        contract_type="Stage",
+    )
+    ok_m, _ = filter_offer(o_missing, criteria)
+    assert ok_m
+    assert "⚠️" in o_missing.duration_text
+
+
+def test_geography_tiers_and_remote():
+    criteria = load_criteria()
+    o_maubeuge = Offer(
+        title="Stage Data Analyst",
+        company="Renault",
+        location="Maubeuge",
+        url="https://example.com/m",
+        source="Test",
+        description="Stage 3 mois.",
+        contract_type="Stage",
+    )
+    ok_m, _ = filter_offer(o_maubeuge, criteria)
+    assert ok_m and o_maubeuge.geo_tier == "priority"
+
+    o_arras = Offer(
+        title="Stage Analytics Reporting",
+        company="PME Arras",
+        location="Arras",
+        url="https://example.com/a",
+        source="Test",
+        description="Durée 12 semaines.",
+        contract_type="Stage",
+    )
+    ok_a, _ = filter_offer(o_arras, criteria)
+    assert ok_a and o_arras.geo_tier == "nearby"
+
+    o_remote = Offer(
+        title="Stage Data Analyst Full Remote",
+        company="Doctolib",
+        location="Paris / France",
+        url="https://example.com/r",
+        source="Test",
+        description="Stage 3 mois en 100% télétravail.",
+        contract_type="Stage",
+    )
+    ok_r, _ = filter_offer(o_remote, criteria)
+    assert ok_r and o_remote.geo_tier == "remote"
+
+    o_lyon = Offer(
+        title="Stage Data Analyst",
+        company="Boite Lyon",
+        location="Lyon",
+        url="https://example.com/lyon",
+        source="Test",
+        description="Stage 3 mois présentiel à Lyon.",
+        contract_type="Stage",
+    )
+    ok_l, _ = filter_offer(o_lyon, criteria)
+    assert not ok_l
+
+
+def test_ranking_orders_best_to_least_advantageous():
+    criteria = load_criteria()
+    companies = load_companies()
+
+    top_offer = Offer(
+        title="Stage Data Analyst",
+        company="Decathlon",
+        location="Lille",
+        url="https://example.com/top",
+        source="Test",
+        description="Stage 3 mois, tickets restaurant, hybride, gratification 1200€, remboursement transport 75%.",
+        contract_type="Stage",
+    )
+    mid_offer = Offer(
+        title="Stage BI Analyst",
+        company="Vertbaudet",
+        location="Douai",
+        url="https://example.com/mid",
+        source="Test",
+        description="Stage 3 mois.",
+        contract_type="Stage",
+    )
+    remote_small = Offer(
+        title="Stage Data Analyst",
+        company="Startup Inconnue",
+        location="France",
+        url="https://example.com/low",
+        source="Test",
+        description="Stage 3 mois full remote.",
+        contract_type="Stage",
+    )
+
+    for o in (top_offer, mid_offer, remote_small):
+        ok, reason = filter_offer(o, criteria)
+        assert ok, reason
+
+    ranked = rank_and_sort([remote_small, mid_offer, top_offer], criteria, companies)
+    assert ranked[0].company == "Decathlon"
+    assert ranked[0].rank == "S"
+    assert ranked[-1].company == "Startup Inconnue"
+    assert ranked[0].sort_weight > ranked[1].sort_weight > ranked[2].sort_weight
+
+
+def test_deduplication_across_sources(tmp_path):
+    store = SeenStateStore(tmp_path / "seen.json")
+    o1 = Offer(
+        title="Stage Data Analyst",
+        company="Decathlon",
+        location="Lille, France",
+        url="https://wttj.com/1",
+        source="WTTJ",
+    )
+    o2 = Offer(
+        title="Stage Data Analyst ",
+        company="DECATHLON",
+        location="Lille",
+        url="https://hellowork.com/2",
+        source="HelloWork",
+    )
+    assert o1.dedup_id == o2.dedup_id
+    new = store.filter_new([o1, o2])
+    assert len(new) == 1
+    store.mark_seen(new)
+    assert store.filter_new([o2]) == []
