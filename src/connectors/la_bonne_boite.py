@@ -16,8 +16,8 @@ logger = logging.getLogger(__name__)
 TOKEN_URL = "https://entreprise.francetravail.fr/connexion/oauth2/access_token?realm=%2Fpartenaire"
 SEARCH_URL = "https://api.francetravail.io/partenaire/labonneboite/v2/recherche"
 
-# ROME codes covering Data Analyst, BI, Analytics & Data roles
-DATA_ROMES = ["M1403", "M1805", "M1811"]
+# ROME codes strictly covering Data Analyst, BI & Statistical Studies (excludes generic IT infra M1805)
+DATA_ROMES = ["M1403", "M1811"]
 
 BASINS = [
     ("Lille", "59350", 20),
