@@ -254,6 +254,49 @@ def test_title_only_rejects_quality_engineer_and_excluded_schools():
     assert not ok_c and reason_c.startswith("excluded_company:")
 
 
+def test_english_duration_in_title_and_company_tiers():
+    criteria = load_criteria()
+    companies = load_companies()
+
+    o_en = Offer(
+        title="Data Analyst Internship (M/F) - 6 Months",
+        company="Lesaffre",
+        location="Marcq-en-Baroeul",
+        url="https://example.com/en6m",
+        source="WTTJ",
+        description="Join our data team.",
+        contract_type="Stage",
+    )
+    ok, _ = filter_offer(o_en, criteria)
+    assert ok
+    assert "6 months" in o_en.duration_text.lower()
+    assert "à négocier 3 mois" in o_en.duration_text
+
+    o_casto = Offer(
+        title="STAGE - Chargé de Customer Success & Adoption de Plateforme Data (F/H)",
+        company="Castorama France",
+        location="Templemars",
+        url="https://wttj.com/casto",
+        source="WTTJ",
+        description="Stage 6 mois.",
+        contract_type="Stage",
+    )
+    o_casto_hw = Offer(
+        title="Stage - Chargé de Customer Success & Adoption de Plateforme Data H/F",
+        company="Castorama",
+        location="Templemars (59175)",
+        url="https://hw.com/casto",
+        source="HelloWork",
+        description="Stage 6 mois.",
+        contract_type="Stage",
+    )
+    assert o_casto.dedup_id == o_casto_hw.dedup_id
+    filter_offer(o_casto, criteria)
+    ranked = rank_and_sort([o_casto], criteria, companies)
+    assert ranked[0].notoriety_label == "Grand groupe / Top Data"
+    assert ranked[0].rank == "S"
+
+
 def test_deduplication_across_sources(tmp_path):
     store = SeenStateStore(tmp_path / "seen.json")
     o1 = Offer(

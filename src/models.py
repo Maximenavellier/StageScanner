@@ -42,7 +42,16 @@ class Offer:
     def dedup_id(self) -> str:
         """Stable hash based on normalized company + title + city to deduplicate across sources."""
         norm_company = normalize_text(self.company)
+        # Strip common legal/geo suffixes (e.g. "Castorama France" -> "Castorama")
+        norm_company = re.sub(
+            r"\b(?:france|group|groupe|services|sa|sas|technology|technologies)\b",
+            " ",
+            norm_company,
+        )
+
         norm_title = normalize_text(self.title)
+        # Strip leading contract prefixes ("stage - ", "stage : ", "alternance - ", etc.)
+        norm_title = re.sub(r"^\s*(?:stage|alternance|apprentissage|internship)\s*(?:[-:–|]\s*|\s+)", "", norm_title)
         # Remove gender markers like H/F, F/H, (H/F), (F/H), M/F, (F/H/X)
         norm_title = re.sub(r"\(\s*(?:h\s*/\s*f|f\s*/\s*h|m\s*/\s*f|f\s*/\s*h\s*/\s*x)\s*\)", " ", norm_title)
         norm_title = re.sub(r"\b(?:h\s*/\s*f|f\s*/\s*h|m\s*/\s*f|f\s*/\s*h\s*/\s*x)\b", " ", norm_title)
