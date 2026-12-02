@@ -1,9 +1,13 @@
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any
 
+from bs4 import BeautifulSoup
+
 from src.connectors.base import BaseConnector
+from src.connectors.hellowork import parse_jobposting_ld
 from src.models import Offer
 
 logger = logging.getLogger(__name__)
@@ -145,6 +149,59 @@ class CompanyATSConnector(BaseConnector):
                 logger.warning("Workday %s (%s) failed: %s", company_name, q, exc)
         return offers
 
+    def _fetch_sitemap(self, company_name: str, sitemap_url: str) -> list[Offer]:
+        """Scan a company career sitemap (e.g. Decathlon DigitalRecruiters) and parse JobPosting JSON-LD."""
+        offers: list[Offer] = []
+        try:
+            resp = self.session.get(sitemap_url, timeout=self.timeout)
+            if resp.status_code != 200:
+                return offers
+            locs = re.findall(r"<loc>([^<]+)</loc>", resp.text)
+            candidate_urls = [
+                u
+                for u in locs
+                if "/annonce/" in u.lower()
+                and any(k in u.lower() for k in ("data", "analyst", "bi-", "power-bi", "analytics", "statist"))
+            ]
+            for job_url in candidate_urls[:25]:
+                try:
+                    dresp = self.session.get(job_url, timeout=self.timeout)
+                    if dresp.status_code != 200:
+                        continue
+                    ld = parse_jobposting_ld(dresp.text)
+                    if ld:
+                        title = str(ld.get("title") or "").strip()
+                        loc_obj = ld.get("jobLocation") or {}
+                        if isinstance(loc_obj, list) and loc_obj:
+                            loc_obj = loc_obj[0]
+                        addr = loc_obj.get("address", {}) if isinstance(loc_obj, dict) else {}
+                        city = str(addr.get("addressLocality") or "").strip()
+                        postal = str(addr.get("postalCode") or "").strip()
+                        location = f"{city} ({postal})" if city and postal else (city or "France")
+                        desc = BeautifulSoup(str(ld.get("description") or ""), "html.parser").get_text(" ", strip=True)
+                        emp = ld.get("employmentType") or ""
+                        if isinstance(emp, list):
+                            emp = ", ".join(str(x) for x in emp)
+                    else:
+                        slug = job_url.rstrip("/").split("/")[-1].replace("-", " ")
+                        title, location, desc, emp = slug, "France", "", ""
+                    offers.append(
+                        Offer(
+                            title=title,
+                            company=company_name,
+                            location=location,
+                            url=job_url,
+                            source=f"Portail {company_name}",
+                            description=desc,
+                            contract_type=str(emp),
+                        )
+                    )
+                except Exception:
+                    continue
+        except Exception as exc:
+            logger.warning("Sitemap %s failed: %s", company_name, exc)
+        return offers
+
     def fetch(self) -> list[Offer]:
         all_offers: list[Offer] = []
         for entry in self.companies:
@@ -161,4 +218,6 @@ class CompanyATSConnector(BaseConnector):
                         ats["site"],
                     )
                 )
+            elif ats_type == "sitemap":
+                all_offers.extend(self._fetch_sitemap(entry["name"], ats["url"]))
         return all_offers

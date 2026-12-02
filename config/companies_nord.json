@@ -1,5 +1,5 @@
 [
-  {"name": "Decathlon", "aliases": ["decathlon", "decathlon digital"], "bassin": "Lille", "sector": "Retail / Tech Data", "tier": "top", "careers_url": "https://recrutement.decathlon.fr/offres", "ats": {"type": "smartrecruiters", "company": "Decathlon"}},
+  {"name": "Decathlon", "aliases": ["decathlon", "decathlon digital"], "bassin": "Lille", "sector": "Retail / Tech Data", "tier": "top", "careers_url": "https://joinus.decathlon.fr/fr/annonces", "ats": {"type": "sitemap", "url": "https://joinus.decathlon.fr/sitemap.xml"}},
   {"name": "Leroy Merlin", "aliases": ["leroy merlin", "adeo"], "bassin": "Lille", "sector": "Retail / Data", "tier": "top", "careers_url": "https://www.leroymerlin.fr/recrutement", "ats": {"type": "smartrecruiters", "company": "LeroyMerlinFrance"}},
   {"name": "ADEO Services", "aliases": ["adeo", "adeo services"], "bassin": "Lille", "sector": "Retail / Tech Data", "tier": "top", "careers_url": "https://www.adeo.com/fr/carrieres/", "ats": {"type": "smartrecruiters", "company": "ADEO"}},
   {"name": "Auchan Retail", "aliases": ["auchan", "auchan retail"], "bassin": "Lille", "sector": "Retail / Data", "tier": "top", "careers_url": "https://www.auchan-recrute.fr/", "ats": {"type": "none"}},
