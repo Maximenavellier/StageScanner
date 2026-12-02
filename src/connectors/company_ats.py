@@ -85,11 +85,11 @@ class CompanyATSConnector(BaseConnector):
         jobs_url = f"{base_url}/jobs"
         seen_paths: set[str] = set()
 
-        for q in ("stage data", "alternance data", "data analyst", "business intelligence"):
+        for q in ("Maubeuge", "Douai", "Lille", "Valenciennes", "stage data", "alternance data", "data analyst"):
             try:
                 resp = self.session.post(
                     jobs_url,
-                    json={"appliedFacets": {}, "limit": 20, "offset": 0, "searchText": q},
+                    json={"appliedFacets": {}, "limit": 50, "offset": 0, "searchText": q},
                     headers={"Content-Type": "application/json", "Accept": "application/json"},
                     timeout=self.timeout,
                 )
