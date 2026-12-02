@@ -156,17 +156,18 @@ def apply_full_row_formatting(service, spreadsheet_id: str) -> None:
             )
 
         # Added in reverse priority order (index 0 pushes to top)
+        # Note: spreadsheet locale is fr_FR, so argument separator in formulas is ';'
         # 1. Full-row rules by Statut (col B)
-        add_formula_rule(full_row_range, '=OR($B2="À voir",$B2="À remplir soi-même")', "#FFFFFF", "#111827", False)
-        add_formula_rule(full_row_range, '=OR($B2="Refus",$B2="Archivé")', "#F4CCCC", "#7F7F7F", False)
-        add_formula_rule(full_row_range, '=OR($B2="Postulé",$B2="Relancé")', "#FFF2CC", "#111827", False)
-        add_formula_rule(full_row_range, '=OR($B2="Entretien",$B2="Offre reçue")', "#D9EAD3", "#111827", True)
+        add_formula_rule(full_row_range, '=OR($B2="À voir";$B2="À remplir soi-même")', "#FFFFFF", "#111827", False)
+        add_formula_rule(full_row_range, '=OR($B2="Refus";$B2="Archivé")', "#F4CCCC", "#7F7F7F", False)
+        add_formula_rule(full_row_range, '=OR($B2="Postulé";$B2="Relancé")', "#FFF2CC", "#111827", False)
+        add_formula_rule(full_row_range, '=OR($B2="Entretien";$B2="Offre reçue")', "#D9EAD3", "#111827", True)
         add_formula_rule(full_row_range, '=$B2="À postuler"', "#CFE2F3", "#111827", True)
 
         # 2. Rang badge rules on col A (higher priority on active white rows)
-        add_formula_rule(rang_col_range, '=AND($A2="B",OR($B2="À voir",$B2="À remplir soi-même"))', "#EFEFEF", "#111827", True)
-        add_formula_rule(rang_col_range, '=AND($A2="A",OR($B2="À voir",$B2="À remplir soi-même"))', "#D0E0E3", "#111827", True)
-        add_formula_rule(rang_col_range, '=AND($A2="S",OR($B2="À voir",$B2="À remplir soi-même"))', "#B7E1CD", "#111827", True)
+        add_formula_rule(rang_col_range, '=AND($A2="B";OR($B2="À voir";$B2="À remplir soi-même"))', "#EFEFEF", "#111827", True)
+        add_formula_rule(rang_col_range, '=AND($A2="A";OR($B2="À voir";$B2="À remplir soi-même"))', "#D0E0E3", "#111827", True)
+        add_formula_rule(rang_col_range, '=AND($A2="S";OR($B2="À voir";$B2="À remplir soi-même"))', "#B7E1CD", "#111827", True)
 
     if requests:
         service.spreadsheets().batchUpdate(
