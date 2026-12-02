@@ -185,6 +185,34 @@ geography:
     - "télétravail total"
     - "télétravail complet"
     - "télétravail 100%"
+  # Zone 3b : Paris / Île-de-France accepté UNIQUEMENT si full remote ou 1-2 jours présentiel max (3-4j télétravail)
+  paris_cities:
+    - "paris"
+    - "la defense"
+    - "la défense"
+    - "courbevoie"
+    - "puteaux"
+    - "nanterre"
+    - "levallois-perret"
+    - "boulogne-billancourt"
+    - "issy-les-moulineaux"
+    - "neuilly-sur-seine"
+    - "clichy"
+    - "saint-ouen"
+    - "saint-denis"
+    - "montrouge"
+    - "vincennes"
+    - "montreuil"
+    - "guyancourt"
+    - "massy"
+    - "ile-de-france"
+    - "île-de-france"
+  paris_light_onsite_patterns:
+    - "[12]\\s*(?:a|-|–|ou)?\\s*2?\\s*jours?\\s*(?:de\\s*)?(?:presentiel|sur\\s*site|au\\s*bureau)"
+    - "1\\s*jour\\s*(?:de\\s*)?(?:presentiel|sur\\s*site|au\\s*bureau|par\\s*semaine\\s*au\\s*bureau)"
+    - "[34]\\s*(?:a|-|–)?\\s*4?\\s*jours?\\s*(?:de\\s*)?(?:teletravail|remote|tt)"
+    - "teletravail\\s*majoritaire"
+    - "majoritairement\\s*(?:en\\s*)?(?:teletravail|remote)"
 
 benefits_keywords:
   gratification_plus:

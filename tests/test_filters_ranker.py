@@ -183,6 +183,33 @@ def test_ranking_orders_best_to_least_advantageous():
     assert ranked[0].sort_weight > ranked[1].sort_weight > ranked[2].sort_weight
 
 
+def test_paris_only_accepted_if_full_remote_or_1_to_2_days_onsite():
+    criteria = load_criteria()
+    o_paris_ok = Offer(
+        title="Stage Data Analyst",
+        company="Doctolib",
+        location="Paris",
+        url="https://example.com/p1",
+        source="Test",
+        description="Stage 3 mois avec 3 jours de télétravail par semaine (2 jours sur site).",
+        contract_type="Stage",
+    )
+    ok1, _ = filter_offer(o_paris_ok, criteria)
+    assert ok1 and o_paris_ok.geo_tier == "remote"
+
+    o_paris_bad = Offer(
+        title="Stage Data Analyst",
+        company="Boite Paris",
+        location="Paris",
+        url="https://example.com/p2",
+        source="Test",
+        description="Stage 3 mois en présentiel à Paris (1 jour de télétravail).",
+        contract_type="Stage",
+    )
+    ok2, _ = filter_offer(o_paris_bad, criteria)
+    assert not ok2
+
+
 def test_alternance_is_accepted_and_labeled():
     criteria = load_criteria()
     o_alt = Offer(

@@ -69,11 +69,22 @@ class WTTJConnector(BaseConnector):
             "Referer": "https://www.welcometothejungle.com/",
             "Origin": "https://www.welcometothejungle.com",
         }
-        base_filter = "(contract_type:internship OR contract_type:apprenticeship)"
+        base_filter = "(contract_type:internship OR contract_type:apprenticeship) AND offices.country_code:FR"
 
         # Geo-targeted searches prevent Paris offers from crowding out Nord/Hauts-de-France
         payloads: list[dict[str, Any]] = []
-        for q in ("data", "analyst", "business intelligence", "power bi", "analytics", "reporting", "statistique"):
+        for q in (
+            "data",
+            "analyst",
+            "business intelligence",
+            "power bi",
+            "analytics",
+            "reporting",
+            "statistique",
+            "sql",
+            "python",
+            "tableau",
+        ):
             # 80 km around Lille (covers Lille, Roubaix, Croix, Valenciennes, Douai, Lens, Arras)
             payloads.append(
                 {
@@ -94,13 +105,22 @@ class WTTJConnector(BaseConnector):
                     "filters": base_filter,
                 }
             )
-        # Full-remote nationwide France
+        # Full-remote nationwide France + Paris hybrid (filtered strictly to 1-2j on-site max in filters.py)
         for q in ("data analyst", "business intelligence", "analytics"):
             payloads.append(
                 {
                     "query": q,
                     "hitsPerPage": 50,
                     "filters": f"{base_filter} AND remote:fulltime",
+                }
+            )
+            payloads.append(
+                {
+                    "query": q,
+                    "hitsPerPage": 50,
+                    "aroundLatLng": "48.8566,2.3522",
+                    "aroundRadius": 30000,
+                    "filters": f"{base_filter} AND (remote:fulltime OR remote:partial)",
                 }
             )
 

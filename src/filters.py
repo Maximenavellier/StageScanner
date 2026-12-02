@@ -121,8 +121,17 @@ def classify_geography(offer: Offer, criteria: dict[str, Any]) -> tuple[str | No
 
     if is_full_remote:
         # Ensure it's France-compatible (not US-only)
-        if not any(x in norm_loc for x in ("usa", "united states", "canada", "uk only")):
+        if not any(x in norm_loc for x in ("usa", "united states", "canada", "uk only", "austin", "new york", "bengaluru")):
             return "remote", "Full remote (France)", "Full remote"
+
+    # Paris / IDF accepted ONLY if 1-2 days max on-site (3-4 days remote)
+    paris_cities = geo_cfg.get("paris_cities", [])
+    is_paris = any(re.search(rf"\b{re.escape(normalize_text(c))}\b", norm_loc) for c in paris_cities)
+    if is_paris:
+        for pat in geo_cfg.get("paris_light_onsite_patterns", []):
+            if re.search(pat, norm_all, flags=re.IGNORECASE):
+                label = f"{offer.location.strip()} (1-2j présentiel max)"
+                return "remote", label, "Hybride (1-2j présentiel max)"
 
     return None, "", work_mode
 

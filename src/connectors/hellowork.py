@@ -81,14 +81,16 @@ class HelloWorkConnector(BaseConnector):
         offers: list[Offer] = []
         seen_urls: set[str] = set()
         searches = [
-            ("stage data analyst", "Nord", "Stage"),
-            ("stage business intelligence", "Lille", "Stage"),
-            ("stage data analyst", "Valenciennes", "Stage"),
-            ("stage data analyst", "Maubeuge", "Stage"),
-            ("alternance data analyst", "Nord", "Alternance"),
-            ("alternance business intelligence", "Lille", "Alternance"),
-            ("alternance data analyst", "Valenciennes", "Alternance"),
-            ("alternance data analyst", "Maubeuge", "Alternance"),
+            ("data analyst", "Nord", "Stage"),
+            ("data", "Lille", "Stage"),
+            ("business intelligence", "Lille", "Stage"),
+            ("data", "Valenciennes", "Stage"),
+            ("data", "Maubeuge", "Stage"),
+            ("data analyst", "Nord", "Alternance"),
+            ("data", "Lille", "Alternance"),
+            ("business intelligence", "Lille", "Alternance"),
+            ("data", "Valenciennes", "Alternance"),
+            ("data", "Maubeuge", "Alternance"),
         ]
         for kw, loc, contract in searches:
             url = (
