@@ -41,9 +41,19 @@ class Offer:
     @property
     def dedup_id(self) -> str:
         """Stable hash based on normalized company + title + city to deduplicate across sources."""
-        clean_company = re.sub(r"[^a-z0-9]", "", normalize_text(self.company))
-        clean_title = re.sub(r"[^a-z0-9]", "", normalize_text(self.title))
-        clean_loc = re.sub(r"[^a-z0-9]", "", normalize_text(self.location.split(",")[0]))
+        norm_company = normalize_text(self.company)
+        norm_title = normalize_text(self.title)
+        # Remove gender markers like H/F, F/H, (H/F), (F/H), M/F, (F/H/X)
+        norm_title = re.sub(r"\(\s*(?:h\s*/\s*f|f\s*/\s*h|m\s*/\s*f|f\s*/\s*h\s*/\s*x)\s*\)", " ", norm_title)
+        norm_title = re.sub(r"\b(?:h\s*/\s*f|f\s*/\s*h|m\s*/\s*f|f\s*/\s*h\s*/\s*x)\b", " ", norm_title)
+
+        norm_loc = normalize_text(self.location.split(",")[0])
+        # Remove postal codes in parentheses e.g. "Croix (59170)" -> "Croix"
+        norm_loc = re.sub(r"\(\s*\d{5}\s*\)", " ", norm_loc)
+
+        clean_company = re.sub(r"[^a-z0-9]", "", norm_company)
+        clean_title = re.sub(r"[^a-z0-9]", "", norm_title)
+        clean_loc = re.sub(r"[^a-z0-9]", "", norm_loc)
         raw = f"{clean_company}|{clean_title}|{clean_loc}"
         return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
 

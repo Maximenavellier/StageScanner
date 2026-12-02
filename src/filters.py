@@ -21,8 +21,14 @@ def _contains_any(text: str, keywords: list[str]) -> bool:
 def is_relevant_role(offer: Offer, criteria: dict[str, Any]) -> tuple[bool, str]:
     role_cfg = criteria["role"]
     norm_title = normalize_text(offer.title)
+    norm_company = normalize_text(offer.company)
     norm_contract = normalize_text(offer.contract_type)
     norm_full = normalize_text(f"{offer.title} {offer.contract_type} {offer.description}")
+
+    # Exclude schools / CFA postings
+    for bad_comp in role_cfg.get("excluded_companies", []):
+        if normalize_text(bad_comp) in norm_company:
+            return False, f"excluded_company:{bad_comp}"
 
     # Exclude non-student / senior titles immediately
     for bad in role_cfg["exclude_title_keywords"]:
@@ -47,10 +53,8 @@ def is_relevant_role(offer: Offer, criteria: dict[str, Any]) -> tuple[bool, str]
 
     kind = "alternance" if (is_alt and not _contains_any(norm_title, role_cfg["internship_keywords"])) else "stage"
 
-    # Must match Data Analyst / BI / Analytics domain (title preferred, or strong match in desc)
+    # Match Data Analyst / BI / Analytics domain strictly in the title to avoid false positives
     if _contains_any(norm_title, role_cfg["include_keywords"]):
-        return True, kind
-    if _contains_any(norm_full, ["data analyst", "business intelligence", "analyste de donnees", "power bi"]):
         return True, kind
 
     return False, "irrelevant_role"

@@ -64,6 +64,19 @@ role:
     - "phd"
     - "doctorant"
     - "thèse"
+  # Écoles / CFA à exclure (fausses offres d'entreprises)
+  excluded_companies:
+    - "mbway"
+    - "studi"
+    - "pigier"
+    - "ynov"
+    - "mydigitalschool"
+    - "openclassrooms"
+    - "esgi"
+    - "sup de vinci"
+    - "isifa"
+    - "digital college"
+    - "icademie"
 
 duration_strict:
   # Accepte tous les stages > 2 mois (rémunérés : 3 à 6 mois, 6 mois à négocier 3 mois, ou durée non précisée)

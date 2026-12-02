@@ -227,19 +227,46 @@ def test_alternance_is_accepted_and_labeled():
     assert o_alt.geo_tier == "priority"
 
 
+def test_title_only_rejects_quality_engineer_and_excluded_schools():
+    criteria = load_criteria()
+    o_qual = Offer(
+        title="Stage - Ingénieur Process Qualité H/F",
+        company="HEINEKEN France",
+        location="Mons-en-Baroeul",
+        url="https://example.com/q",
+        source="Test",
+        description="Stage 6 mois avec utilisation de Power BI pour le reporting qualité.",
+        contract_type="Stage",
+    )
+    ok_q, reason_q = filter_offer(o_qual, criteria)
+    assert not ok_q and reason_q == "irrelevant_role"
+
+    o_cfa = Offer(
+        title="Alternance - Data Analyst H/F",
+        company="Studi CFA",
+        location="Lille",
+        url="https://example.com/cfa",
+        source="Test",
+        description="Alternance 12 mois.",
+        contract_type="Alternance",
+    )
+    ok_c, reason_c = filter_offer(o_cfa, criteria)
+    assert not ok_c and reason_c.startswith("excluded_company:")
+
+
 def test_deduplication_across_sources(tmp_path):
     store = SeenStateStore(tmp_path / "seen.json")
     o1 = Offer(
-        title="Stage Data Analyst",
-        company="Decathlon",
-        location="Lille, France",
+        title="Stage Data Analyst F/H",
+        company="Oney",
+        location="Croix, France",
         url="https://wttj.com/1",
         source="WTTJ",
     )
     o2 = Offer(
-        title="Stage Data Analyst ",
-        company="DECATHLON",
-        location="Lille",
+        title="Stage Data Analyst (H/F) ",
+        company="ONEY",
+        location="Croix (59170)",
         url="https://hellowork.com/2",
         source="HelloWork",
     )
