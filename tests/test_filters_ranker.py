@@ -35,7 +35,7 @@ def test_strict_duration_accepts_3_months_and_may_july_2027():
     assert o2.geo_tier == "priority"
 
 
-def test_strict_duration_rejects_6_months_and_unspecified():
+def test_strict_duration_accepts_longer_paid_and_rejects_short_unpaid():
     criteria = load_criteria()
     o_six = Offer(
         title="Stage Data Analyst",
@@ -47,7 +47,8 @@ def test_strict_duration_rejects_6_months_and_unspecified():
         contract_type="Stage",
     )
     ok, _ = filter_offer(o_six, criteria)
-    assert not ok
+    assert ok
+    assert "à négocier 3 mois" in o_six.duration_text
 
     o_range = Offer(
         title="Stage Data Analyst",
@@ -59,7 +60,20 @@ def test_strict_duration_rejects_6_months_and_unspecified():
         contract_type="Stage",
     )
     ok_r, _ = filter_offer(o_range, criteria)
-    assert not ok_r
+    assert ok_r
+    assert "à négocier 3 mois" in o_range.duration_text
+
+    o_short = Offer(
+        title="Stage Data Analyst",
+        company="PME Lille",
+        location="Lille",
+        url="https://example.com/2m",
+        source="Test",
+        description="Stage non rémunéré de 2 mois.",
+        contract_type="Stage",
+    )
+    ok_s, _ = filter_offer(o_short, criteria)
+    assert not ok_s
 
     o_missing = Offer(
         title="Stage Data Analyst",

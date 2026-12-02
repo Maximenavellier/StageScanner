@@ -50,23 +50,19 @@ role:
     - "thèse"
 
 duration_strict:
-  # Mode STRICT + tolérance durée non précisée (signalée par ⚠️)
+  # Accepte tous les stages > 2 mois (rémunérés : 3 à 6 mois, 6 mois à négocier 3 mois, ou durée non précisée)
   target_months: 3
   target_year: 2027
   allow_unspecified_duration: true
-  # Exclure les offres strictement 6 mois ou 4-6 mois ou 5-6 mois
+  allow_longer_to_negotiate: true
+  # Exclure les stages courts <= 2 mois (non rémunérés) et les offres expirées (2025)
   reject_patterns:
-    - "(?<!\\d)6\\s*mois(?!\\s*max)"
-    - "4\\s*(?:à|a|-|–)\\s*6\\s*mois"
-    - "5\\s*(?:à|a|-|–)\\s*6\\s*mois"
-    - "entre\\s+4\\s+et\\s+6\\s*mois"
-    - "entre\\s+5\\s+et\\s+6\\s*mois"
-    - "stage\\s+de\\s+fin\\s+d['’]études\\s+6\\s*mois"
+    - "(?<!\\d)[12]\\s*mois(?!\\s*(?:à|a|-|–)\\s*[3456])"
+    - "(?<!\\d)[1-8]\\s*semaines"
     - "\\b2025\\b"
-    - "\\b(?:janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre)\\s+2026\\b"
-  # Motifs d'acceptation explicite (au moins un doit matcher)
+  # Motifs match direct (3 mois / mai-juillet 2027)
   accept_patterns:
-    - "(?<!\\d)3\\s*mois"
+    - "(?<!\\d)3\\s*mois(?!\\s*(?:à|a|-|–)\\s*[56])"
     - "trois\\s*mois"
     - "(?<!\\d)12\\s*semaines"
     - "(?<!\\d)13\\s*semaines"
@@ -78,6 +74,13 @@ duration_strict:
     - "à\\s+partir\\s+de\\s+mai\\s+2027"
     - "dès\\s+mai\\s+2027"
     - "mai\\s+2027"
+  # Motifs stages > 2 mois plus longs (acceptés avec mention "à négocier 3 mois")
+  negotiable_patterns:
+    - "3\\s*(?:à|a|-|–)\\s*6\\s*mois"
+    - "4\\s*(?:à|a|-|–)\\s*6\\s*mois"
+    - "5\\s*(?:à|a|-|–)\\s*6\\s*mois"
+    - "(?<!\\d)[456]\\s*mois"
+    - "entre\\s+[345]\\s+et\\s+6\\s*mois"
 
 geography:
   # Zone 1 : priorité maximale (Lille, Maubeuge, Valenciennes + leurs bassins)

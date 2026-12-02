@@ -54,35 +54,33 @@ def is_relevant_role(offer: Offer, criteria: dict[str, Any]) -> tuple[bool, str]
 
 
 def matches_strict_duration(offer: Offer, criteria: dict[str, Any]) -> tuple[bool, str]:
-    """STRICT mode: keep only offers explicitly mentioning 3 months or May-July 2027."""
+    """Keep internships > 2 months (3m exact, 4-6m flagged to negotiate 3m, or unspecified flagged ⚠️)."""
     dur_cfg = criteria["duration_strict"]
     raw_text = f"{offer.title} {offer.duration_text} {offer.description}"
     norm_text = normalize_text(raw_text)
 
-    # First check explicit accept patterns
-    matched_snippet = ""
+    # Reject expired offers (2025/2026) and short unpaid internships (<= 2 months)
+    for pat in dur_cfg["reject_patterns"]:
+        if re.search(pat, norm_text, flags=re.IGNORECASE):
+            return False, f"rejected_duration:{pat}"
+
+    # Direct match (3 mois / mai-juillet 2027)
     for pat in dur_cfg["accept_patterns"]:
         m = re.search(pat, norm_text, flags=re.IGNORECASE)
         if m:
-            matched_snippet = m.group(0)
-            break
+            return True, m.group(0)
 
-    # Reject explicit incompatible durations (e.g., 6 mois, 4-6 mois, 2026) unless 3 mois is explicitly present
-    for pat in dur_cfg["reject_patterns"]:
-        if re.search(pat, norm_text, flags=re.IGNORECASE):
-            # If it says "6 mois" AND NOT "3 mois" (e.g. "3 à 6 mois" has "6 mois", we reject strict 6 mois)
-            if not matched_snippet or "2026" in pat or "2025" in pat:
-                return False, f"rejected_duration:{pat}"
-            # Even if matched_snippet found, reject "3 à 6 mois" / "4 à 6 mois" in strict mode
-            if re.search(r"3\s*(?:a|-|–)\s*6\s*mois", norm_text):
-                return False, "rejected_duration:3_a_6_mois"
+    # Longer paid internships (4-6 mois, 6 mois) -> accepted with negotiation flag
+    if dur_cfg.get("allow_longer_to_negotiate", False):
+        for pat in dur_cfg.get("negotiable_patterns", []):
+            m = re.search(pat, norm_text, flags=re.IGNORECASE)
+            if m:
+                return True, f"⚠️ {m.group(0)} (à négocier 3 mois)"
 
-    if not matched_snippet:
-        if dur_cfg.get("allow_unspecified_duration", False):
-            return True, "⚠️ Durée non précisée (à vérifier)"
-        return False, "missing_strict_duration_or_may_july_2027"
+    if dur_cfg.get("allow_unspecified_duration", False):
+        return True, "⚠️ Durée non précisée (à vérifier)"
 
-    return True, matched_snippet
+    return False, "missing_strict_duration_or_may_july_2027"
 
 
 def classify_geography(offer: Offer, criteria: dict[str, Any]) -> tuple[str | None, str, str]:
