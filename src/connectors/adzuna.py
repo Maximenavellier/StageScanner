@@ -26,6 +26,9 @@ class AdzunaConnector(BaseConnector):
             ("stage data analyst", "Valenciennes"),
             ("stage data analyst", "Maubeuge"),
             ("stage business intelligence", "Nord"),
+            ("alternance data analyst", "Nord"),
+            ("alternance data analyst", "Lille"),
+            ("alternance business intelligence", "Nord"),
             ("stage data analyst full remote", "France"),
         ]
         for what, where in searches:
