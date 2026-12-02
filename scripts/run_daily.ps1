@@ -49,6 +49,6 @@ if (-not $Connected) {
 }
 
 & $PythonExe -m src.main *>> $LogFile
-& $PythonExe -m src.kit_generator *>> $LogFile
+& $PythonExe -m src.kit_generator --send-approved *>> $LogFile
 & $PythonExe -m src.mail_tracker *>> $LogFile
 "=== Fin du scan (exit $LASTEXITCODE) : $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') ===" | Out-File -FilePath $LogFile -Append -Encoding utf8

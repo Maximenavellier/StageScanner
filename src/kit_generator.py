@@ -346,9 +346,12 @@ def sync_kits_for_sheet(send_approved: bool = False) -> tuple[int, int]:
             existing_mode = row[17].strip()
             existing_kit = row[18].strip()
 
-            email_match = EMAIL_RE.search(notes)
+            email_match = EMAIL_RE.search(notes) or EMAIL_RE.search(existing_mode)
             target_email = email_match.group(0) if email_match else ""
-            mode_label = f"Auto Gmail ({target_email})" if target_email else "À remplir soi-même"
+            if existing_mode == "Email auto":
+                mode_label = "Email auto"
+            else:
+                mode_label = f"Auto Gmail ({target_email})" if target_email else "À remplir soi-même"
 
             kit_folder_str = existing_kit
             if not kit_folder_str and statut in ("À voir", "À postuler", "À remplir soi-même"):
@@ -372,24 +375,59 @@ def sync_kits_for_sheet(send_approved: bool = False) -> tuple[int, int]:
                     body={"values": [[mode_label, kit_folder_str]]},
                 ).execute()
 
-            # Send ONLY when user explicitly validated (Statut == "À postuler") AND target_email exists
-            if send_approved and statut == "À postuler" and target_email and kit_folder_str:
+            # Send ONLY when user explicitly validated (Statut == "À postuler")
+            if send_approved and statut == "À postuler":
+                if not target_email:
+                    logger.warning(
+                        "Offre '%s — %s' (%s ligne %d) est 'À postuler' mais aucun email valide trouvé dans Notes / Contact : ignorée.",
+                        company,
+                        title,
+                        tab,
+                        idx,
+                    )
+                    continue
+
+                if not kit_folder_str or not pathlib.Path(kit_folder_str).exists():
+                    folder = generate_kit_for_offer(
+                        company=company,
+                        title=title,
+                        location=location,
+                        duration_text=duration_text,
+                        dedup_id=dedup_id,
+                        is_alternance=is_alt,
+                    )
+                    kit_folder_str = str(folder)
+                    kits_created += 1
+
                 folder_p = pathlib.Path(kit_folder_str)
-                if folder_p.exists():
+                try:
                     _send_application_email(target_email, company, folder_p)
-                    emails_sent += 1
-                    values_api.update(
-                        spreadsheetId=sheet_id,
-                        range=f"{tab}!B{idx}",
-                        valueInputOption="USER_ENTERED",
-                        body={"values": [["Postulé"]]},
-                    ).execute()
-                    values_api.update(
-                        spreadsheetId=sheet_id,
-                        range=f"{tab}!N{idx}",
-                        valueInputOption="USER_ENTERED",
-                        body={"values": [[date.today().isoformat()]]},
-                    ).execute()
+                except Exception as exc:
+                    logger.warning("Échec envoi email à %s (%s) : %s", target_email, company, exc)
+                    continue
+
+                emails_sent += 1
+                stamp = date.today().strftime("%d/%m")
+                sent_note = f"[{stamp}] Envoyé par email à {target_email}"
+                new_notes = f"{notes} | {sent_note}".strip(" |") if sent_note not in notes else notes
+
+                values_api.batchUpdate(
+                    spreadsheetId=sheet_id,
+                    body={
+                        "valueInputOption": "USER_ENTERED",
+                        "data": [
+                            {"range": f"{tab}!B{idx}", "values": [["Postulé"]]},
+                            {"range": f"{tab}!N{idx}", "values": [[date.today().isoformat()]]},
+                            {"range": f"{tab}!P{idx}", "values": [[new_notes]]},
+                            {"range": f"{tab}!R{idx}:S{idx}", "values": [["Email auto", kit_folder_str]]},
+                        ],
+                    },
+                ).execute()
+
+    if emails_sent > 0:
+        from src.storage.gsheets_sync import refresh_sheet_layout
+
+        refresh_sheet_layout(sheet_id)
 
     return kits_created, emails_sent
 

@@ -5,6 +5,7 @@ from src.kit_generator import generate_kit_for_offer
 from src.mail_tracker import classify_reply
 from src.models import Offer
 from src.ranker import load_companies, rank_and_sort
+from src.storage.gsheets_sync import sort_rows_by_priority
 from src.storage.state import SeenStateStore
 
 
@@ -317,6 +318,33 @@ def test_mail_reply_classification_and_kit_generation(tmp_path):
     assert (folder / "CV_Maxime_Navellier_oney.pdf").exists()
     assert (folder / "LM_Maxime_Navellier_oney.pdf").exists()
     assert (folder / "message_court.txt").exists()
+
+
+def test_priority_sorting_orders_status_rank_and_date():
+    def mk(rank: str, status: str, company: str, dt: str) -> list[str]:
+        row = [""] * 19
+        row[0], row[1], row[2], row[12] = rank, status, company, dt
+        return row
+
+    rows = [
+        mk("S", "Refus", "OldRefus", "2026-12-02"),
+        mk("B", "À voir", "VoirB", "2026-12-02"),
+        mk("S", "Postulé", "PostuleS", "2026-12-02"),
+        mk("A", "À postuler", "ReadyA", "2026-12-01"),
+        mk("S", "À voir", "VoirS_Old", "2026-12-01"),
+        mk("S", "À voir", "VoirS_New", "2026-12-02"),
+        mk("A", "Entretien", "EntretienA", "2026-12-02"),
+    ]
+    ordered = [r[2] for r in sort_rows_by_priority(rows)]
+    assert ordered == [
+        "ReadyA",
+        "VoirS_New",
+        "VoirS_Old",
+        "VoirB",
+        "EntretienA",
+        "PostuleS",
+        "OldRefus",
+    ]
 
 
 def test_deduplication_across_sources(tmp_path):

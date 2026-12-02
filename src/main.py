@@ -103,9 +103,10 @@ def run_pipeline(
         logger.info("Mode --dry-run actif : aucune écriture Sheet/état ni envoi d'email.")
         return new_offers
 
+    if not no_sheet:
+        sync_offers_to_sheet(new_offers)
+
     if new_offers:
-        if not no_sheet:
-            sync_offers_to_sheet(new_offers)
         if not no_email:
             send_gmail_alert(new_offers)
         store.mark_seen(new_offers)

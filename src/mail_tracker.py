@@ -195,6 +195,11 @@ def sync_mail_replies_to_sheet(days: int = 30) -> int:
                 updates += 1
                 break
 
+    if updates > 0:
+        from src.storage.gsheets_sync import refresh_sheet_layout
+
+        refresh_sheet_layout(sheet_id)
+
     return updates
 
 
