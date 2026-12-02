@@ -30,13 +30,16 @@ class WTTJConnector(BaseConnector):
             "stage business intelligence",
             "stage analytics",
             "stage power bi",
+            "alternance data analyst",
+            "alternance business intelligence",
+            "alternance analytics",
         ]
         seen_ids: set[str] = set()
         for q in queries:
             payload = {
                 "query": q,
                 "hitsPerPage": 40,
-                "filters": "contract_type:internship",
+                "filters": "contract_type:internship OR contract_type:apprenticeship",
             }
             try:
                 resp = self.session.post(url, headers=headers, json=payload, timeout=self.timeout)
@@ -74,6 +77,8 @@ class WTTJConnector(BaseConnector):
                         dur = f"{dmin} mois" if dmin == dmax else f"{dmin}-{dmax} mois"
                     else:
                         dur = ""
+                    raw_ctype = hit.get("contract_type", "")
+                    ctype_label = "Alternance" if raw_ctype == "apprenticeship" else "Stage"
                     offers.append(
                         Offer(
                             title=hit.get("name", ""),
@@ -82,7 +87,7 @@ class WTTJConnector(BaseConnector):
                             url=job_url,
                             source=self.name,
                             description=" ".join(desc_parts),
-                            contract_type="Stage",
+                            contract_type=ctype_label,
                             duration_text=dur,
                             work_mode=work_mode,
                         )

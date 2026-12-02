@@ -34,7 +34,7 @@ def parse_jobposting_ld(html_text: str) -> dict[str, Any] | None:
 class HelloWorkConnector(BaseConnector):
     name = "HelloWork"
 
-    def _fetch_detail(self, url: str, fallback_title: str, fallback_loc: str) -> Offer | None:
+    def _fetch_detail(self, url: str, fallback_title: str, fallback_loc: str, contract: str = "Stage") -> Offer | None:
         try:
             resp = self.session.get(url, timeout=self.timeout)
             if resp.status_code != 200:
@@ -71,7 +71,7 @@ class HelloWorkConnector(BaseConnector):
                 url=url,
                 source=self.name,
                 description=desc_text,
-                contract_type=f"Stage ({emp_type})",
+                contract_type=f"{contract} ({emp_type})",
             )
         except Exception as exc:
             logger.warning("HelloWork detail %s failed: %s", url, exc)
@@ -81,15 +81,19 @@ class HelloWorkConnector(BaseConnector):
         offers: list[Offer] = []
         seen_urls: set[str] = set()
         searches = [
-            ("stage data analyst", "Nord"),
-            ("stage business intelligence", "Lille"),
-            ("stage data analyst", "Valenciennes"),
-            ("stage data analyst", "Maubeuge"),
+            ("stage data analyst", "Nord", "Stage"),
+            ("stage business intelligence", "Lille", "Stage"),
+            ("stage data analyst", "Valenciennes", "Stage"),
+            ("stage data analyst", "Maubeuge", "Stage"),
+            ("alternance data analyst", "Nord", "Alternance"),
+            ("alternance business intelligence", "Lille", "Alternance"),
+            ("alternance data analyst", "Valenciennes", "Alternance"),
+            ("alternance data analyst", "Maubeuge", "Alternance"),
         ]
-        for kw, loc in searches:
+        for kw, loc, contract in searches:
             url = (
                 "https://www.hellowork.com/fr-fr/emploi/recherche.html?"
-                + urllib.parse.urlencode({"k": kw, "l": loc, "c": "Stage"})
+                + urllib.parse.urlencode({"k": kw, "l": loc, "c": contract})
             )
             try:
                 resp = self.session.get(url, timeout=self.timeout)
@@ -106,7 +110,7 @@ class HelloWorkConnector(BaseConnector):
                         continue
                     seen_urls.add(full_url)
                     fallback_title = link_el.get_text(" ", strip=True)
-                    detail = self._fetch_detail(full_url, fallback_title, loc)
+                    detail = self._fetch_detail(full_url, fallback_title, loc, contract=contract)
                     if detail:
                         offers.append(detail)
             except Exception as exc:

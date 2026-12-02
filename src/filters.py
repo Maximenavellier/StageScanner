@@ -24,42 +24,53 @@ def is_relevant_role(offer: Offer, criteria: dict[str, Any]) -> tuple[bool, str]
     norm_contract = normalize_text(offer.contract_type)
     norm_full = normalize_text(f"{offer.title} {offer.contract_type} {offer.description}")
 
-    # Exclude non-internship / senior titles immediately
+    # Exclude non-student / senior titles immediately
     for bad in role_cfg["exclude_title_keywords"]:
         bad_norm = normalize_text(bad)
-        # Allow "stage / alternance" only if stage is also explicitly in title
         if bad_norm in norm_title:
-            if bad_norm in ("alternance", "apprentissage") and any(
-                k in norm_title for k in ("stage", "stagiaire", "intern")
-            ):
-                continue
             return False, f"excluded_title:{bad}"
 
-    # Must be an internship
+    # Must be an internship OR alternance
+    alt_kws = role_cfg.get("alternance_keywords", [])
+    is_alt = (
+        _contains_any(norm_title, alt_kws)
+        or _contains_any(norm_contract, alt_kws)
+        or re.search(r"\b(alternance|apprentissage|apprenti|apprenticeship)\b", norm_full) is not None
+    )
     is_intern = (
         _contains_any(norm_title, role_cfg["internship_keywords"])
         or _contains_any(norm_contract, role_cfg["internship_keywords"])
         or re.search(r"\b(stage|stagiaire|internship)\b", norm_full) is not None
     )
-    if not is_intern:
-        return False, "not_internship"
+    if not (is_intern or is_alt):
+        return False, "not_internship_or_alternance"
+
+    kind = "alternance" if (is_alt and not _contains_any(norm_title, role_cfg["internship_keywords"])) else "stage"
 
     # Must match Data Analyst / BI / Analytics domain (title preferred, or strong match in desc)
     if _contains_any(norm_title, role_cfg["include_keywords"]):
-        return True, "ok_title"
+        return True, kind
     if _contains_any(norm_full, ["data analyst", "business intelligence", "analyste de donnees", "power bi"]):
-        return True, "ok_desc"
+        return True, kind
 
     return False, "irrelevant_role"
 
 
-def matches_strict_duration(offer: Offer, criteria: dict[str, Any]) -> tuple[bool, str]:
-    """Keep internships > 2 months (3m exact, 4-6m flagged to negotiate 3m, or unspecified flagged ⚠️)."""
+def matches_strict_duration(offer: Offer, criteria: dict[str, Any], offer_kind: str = "stage") -> tuple[bool, str]:
+    """Keep internships > 2 months AND alternances (Sept. 2027 / 12-24m)."""
     dur_cfg = criteria["duration_strict"]
     raw_text = f"{offer.title} {offer.duration_text} {offer.description}"
     norm_text = normalize_text(raw_text)
 
-    # Reject expired offers (2025/2026) and short unpaid internships (<= 2 months)
+    if offer_kind == "alternance":
+        if re.search(r"\b2025\b", norm_text):
+            return False, "rejected_duration:2025"
+        m_alt = re.search(r"(?:12|24|18)\s*mois|septembre\s*2027|rentree\s*2027", norm_text)
+        if m_alt:
+            return True, f"Alternance — {m_alt.group(0)}"
+        return True, "Alternance (à vérifier Sept. 2027)"
+
+    # Reject expired offers (2025) and short unpaid internships (<= 2 months)
     for pat in dur_cfg["reject_patterns"]:
         if re.search(pat, norm_text, flags=re.IGNORECASE):
             return False, f"rejected_duration:{pat}"
@@ -68,17 +79,17 @@ def matches_strict_duration(offer: Offer, criteria: dict[str, Any]) -> tuple[boo
     for pat in dur_cfg["accept_patterns"]:
         m = re.search(pat, norm_text, flags=re.IGNORECASE)
         if m:
-            return True, m.group(0)
+            return True, f"Stage — {m.group(0)}"
 
     # Longer paid internships (4-6 mois, 6 mois) -> accepted with negotiation flag
     if dur_cfg.get("allow_longer_to_negotiate", False):
         for pat in dur_cfg.get("negotiable_patterns", []):
             m = re.search(pat, norm_text, flags=re.IGNORECASE)
             if m:
-                return True, f"⚠️ {m.group(0)} (à négocier 3 mois)"
+                return True, f"Stage — ⚠️ {m.group(0)} (à négocier 3 mois)"
 
     if dur_cfg.get("allow_unspecified_duration", False):
-        return True, "⚠️ Durée non précisée (à vérifier)"
+        return True, "Stage — ⚠️ Durée non précisée (à vérifier)"
 
     return False, "missing_strict_duration_or_may_july_2027"
 
@@ -117,11 +128,11 @@ def classify_geography(offer: Offer, criteria: dict[str, Any]) -> tuple[str | No
 
 
 def filter_offer(offer: Offer, criteria: dict[str, Any]) -> tuple[bool, str]:
-    ok_role, reason = is_relevant_role(offer, criteria)
+    ok_role, offer_kind = is_relevant_role(offer, criteria)
     if not ok_role:
-        return False, reason
+        return False, offer_kind
 
-    ok_dur, dur_match = matches_strict_duration(offer, criteria)
+    ok_dur, dur_match = matches_strict_duration(offer, criteria, offer_kind=offer_kind)
     if not ok_dur:
         return False, dur_match
 
@@ -132,6 +143,5 @@ def filter_offer(offer: Offer, criteria: dict[str, Any]) -> tuple[bool, str]:
     offer.geo_tier = geo_tier
     offer.zone_label = zone_label
     offer.work_mode = work_mode
-    if not offer.duration_text:
-        offer.duration_text = dur_match
+    offer.duration_text = dur_match
     return True, "accepted"

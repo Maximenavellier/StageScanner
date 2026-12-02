@@ -183,6 +183,23 @@ def test_ranking_orders_best_to_least_advantageous():
     assert ranked[0].sort_weight > ranked[1].sort_weight > ranked[2].sort_weight
 
 
+def test_alternance_is_accepted_and_labeled():
+    criteria = load_criteria()
+    o_alt = Offer(
+        title="Alternance Data Analyst H/F",
+        company="Decathlon",
+        location="Villeneuve-d'Ascq",
+        url="https://example.com/alt",
+        source="Test",
+        description="Contrat d'apprentissage 12 mois à partir de septembre 2027.",
+        contract_type="Alternance",
+    )
+    ok, reason = filter_offer(o_alt, criteria)
+    assert ok, reason
+    assert o_alt.duration_text.startswith("Alternance")
+    assert o_alt.geo_tier == "priority"
+
+
 def test_deduplication_across_sources(tmp_path):
     store = SeenStateStore(tmp_path / "seen.json")
     o1 = Offer(

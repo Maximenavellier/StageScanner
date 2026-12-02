@@ -33,11 +33,19 @@ role:
     - "intern"
     - "internship"
     - "césure"
+  # Mots indiquant qu'il s'agit d'une alternance (rentrée ~septembre 2027)
+  alternance_keywords:
+    - "alternance"
+    - "alternant"
+    - "apprentissage"
+    - "apprenti"
+    - "contrat pro"
+    - "contrat d'apprentissage"
+    - "contrat de professionnalisation"
+    - "apprenticeship"
+    - "work-study"
   # Exclusions explicites dans le titre
   exclude_title_keywords:
-    - "alternance"
-    - "apprentissage"
-    - "contrat pro"
     - "cdi"
     - "cdd"
     - "freelance"

@@ -43,7 +43,10 @@ class CompanyATSConnector(BaseConnector):
                     title = item.get("name", "")
                     emp_type = item.get("typeOfEmployment", {}).get("label", "")
                     desc = ""
-                    if any(k in f"{title} {emp_type}".lower() for k in ("stage", "intern", "stagiaire")):
+                    if any(
+                        k in f"{title} {emp_type}".lower()
+                        for k in ("stage", "intern", "stagiaire", "alternance", "apprenti", "apprenticeship")
+                    ):
                         try:
                             dresp = self.session.get(f"{url}/{posting_id}", timeout=self.timeout)
                             if dresp.status_code == 200:
@@ -82,7 +85,7 @@ class CompanyATSConnector(BaseConnector):
         jobs_url = f"{base_url}/jobs"
         seen_paths: set[str] = set()
 
-        for q in ("stage data", "data analyst", "business intelligence"):
+        for q in ("stage data", "alternance data", "data analyst", "business intelligence"):
             try:
                 resp = self.session.post(
                     jobs_url,
@@ -104,8 +107,15 @@ class CompanyATSConnector(BaseConnector):
                     desc = ""
                     contract_type = ""
 
-                    if any(k in title.lower() for k in ("stage", "intern", "stagiaire")):
-                        contract_type = "Stage"
+                    if any(
+                        k in title.lower()
+                        for k in ("stage", "intern", "stagiaire", "alternance", "apprenti", "apprenticeship")
+                    ):
+                        contract_type = (
+                            "Alternance"
+                            if any(k in title.lower() for k in ("alternance", "apprenti", "apprenticeship"))
+                            else "Stage"
+                        )
                         try:
                             dresp = self.session.get(
                                 f"{base_url}{ext_path}",

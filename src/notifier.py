@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 def build_email_content(offers: list[Offer], sheet_id: str) -> tuple[str, str, str]:
     count = len(offers)
-    subject = f"[Stage Data Analyst] {count} nouvelle(s) offre(s) 3 mois (Mai–Juillet 2027)"
+    subject = f"[Stage / Alternance Data Analyst] {count} nouvelle(s) offre(s) 2027"
     sheet_url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/edit" if sheet_id else ""
 
     text_lines = [

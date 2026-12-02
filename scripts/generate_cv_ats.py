@@ -23,7 +23,13 @@ MUTED = colors.HexColor("#4B5563")
 RULE = colors.HexColor("#CBD5E1")
 
 
-def build_cv(output_path: pathlib.Path) -> None:
+def build_cv(output_path: pathlib.Path, mode: str = "stage") -> None:
+    is_alt = mode == "alternance"
+    doc_title = (
+        "CV Maxime Navellier - Alternance Data Analyst (Septembre 2027)"
+        if is_alt
+        else "CV Maxime Navellier - Stage Data Analyst (Mai-Juillet 2027)"
+    )
     doc = SimpleDocTemplate(
         str(output_path),
         pagesize=A4,
@@ -31,7 +37,7 @@ def build_cv(output_path: pathlib.Path) -> None:
         rightMargin=14 * mm,
         topMargin=11 * mm,
         bottomMargin=10 * mm,
-        title="CV Maxime Navellier - Stage Data Analyst (Mai-Juillet 2027)",
+        title=doc_title,
         author="Maxime Navellier",
     )
 
@@ -153,9 +159,12 @@ def build_cv(output_path: pathlib.Path) -> None:
 
     # Header
     story.append(Paragraph("MAXIME NAVELLIER", s_name))
-    story.append(
-        Paragraph("STAGE DATA ANALYST / BUSINESS INTELLIGENCE — 3 MOIS (MAI À JUILLET 2027)", s_subtitle)
+    subtitle_text = (
+        "ALTERNANCE DATA ANALYST / BUSINESS INTELLIGENCE — RENTRÉE SEPTEMBRE 2027 (MASTER 2 SIAD)"
+        if is_alt
+        else "STAGE DATA ANALYST / BUSINESS INTELLIGENCE — 3 MOIS (MAI À JUILLET 2027)"
     )
+    story.append(Paragraph(subtitle_text, s_subtitle))
     story.append(
         Paragraph(
             "59600 Gognies-Chaussée (Mobile Lille, Valenciennes, Maubeuge & Remote) &nbsp;|&nbsp; "
@@ -168,16 +177,20 @@ def build_cv(output_path: pathlib.Path) -> None:
 
     # Profil
     story.extend(section("Profil"))
-    story.append(
-        Paragraph(
-            "Étudiant en Master 1 SIAD (Systèmes d'Information et Aide à la Décision) à l'Université de Lille, "
-            "doté d'une solide maîtrise de SQL, Python et des outils de Business Intelligence (Power BI, Tableau). "
-            "Expérimenté en développement d'outils analytiques, automatisation et traitement de données complexes, "
-            "je recherche un stage Data Analyst / BI de 3 mois (mai à juillet 2027) pour apporter rigueur, esprit de synthèse "
-            "et opérationnalité rapide à une équipe data.",
-            s_body,
-        )
+    profil_text = (
+        "Étudiant en Master SIAD (Systèmes d'Information et Aide à la Décision) à l'Université de Lille, "
+        "doté d'une solide maîtrise de SQL, Python et des outils de Business Intelligence (Power BI, Tableau). "
+        "Expérimenté en développement d'outils analytiques, automatisation et traitement de données complexes, "
+        "je recherche une alternance Data Analyst / BI de 12 mois à partir de septembre 2027 (Master 2) pour "
+        "m'investir durablement sur vos projets de pilotage, modélisation de données et aide à la décision."
+        if is_alt
+        else "Étudiant en Master 1 SIAD (Systèmes d'Information et Aide à la Décision) à l'Université de Lille, "
+        "doté d'une solide maîtrise de SQL, Python et des outils de Business Intelligence (Power BI, Tableau). "
+        "Expérimenté en développement d'outils analytiques, automatisation et traitement de données complexes, "
+        "je recherche un stage Data Analyst / BI de 3 mois (mai à juillet 2027) pour apporter rigueur, esprit de synthèse "
+        "et opérationnalité rapide à une équipe data."
     )
+    story.append(Paragraph(profil_text, s_body))
 
     # Compétences techniques
     story.extend(section("Compétences techniques"))
@@ -261,5 +274,5 @@ def build_cv(output_path: pathlib.Path) -> None:
 
 
 if __name__ == "__main__":
-    out = pathlib.Path("CV_Maxime_Navellier_Data_Analyst_ATS.pdf")
-    build_cv(out)
+    build_cv(pathlib.Path("CV_Maxime_Navellier_Data_Analyst_ATS.pdf"), mode="stage")
+    build_cv(pathlib.Path("CV_Maxime_Navellier_Data_Analyst_Alternance_ATS.pdf"), mode="alternance")
