@@ -25,6 +25,9 @@ class JoobleConnector(BaseConnector):
             ("stage data analyst", "Valenciennes"),
             ("stage data analyst", "Maubeuge"),
             ("stage business intelligence", "Nord"),
+            ("alternance data analyst", "Lille"),
+            ("alternance data analyst", "Valenciennes"),
+            ("alternance business intelligence", "Nord"),
             ("stage data analyst full remote", "France"),
         ]
         for keywords, location in searches:
