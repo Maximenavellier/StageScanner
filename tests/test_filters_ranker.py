@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from src.filters import filter_offer, load_criteria
+from src.kit_generator import generate_kit_for_offer
+from src.mail_tracker import classify_reply
 from src.models import Offer
 from src.ranker import load_companies, rank_and_sort
 from src.storage.state import SeenStateStore
@@ -295,6 +297,26 @@ def test_english_duration_in_title_and_company_tiers():
     ranked = rank_and_sort([o_casto], criteria, companies)
     assert ranked[0].notoriety_label == "Grand groupe / Top Data"
     assert ranked[0].rank == "S"
+
+
+def test_mail_reply_classification_and_kit_generation(tmp_path):
+    assert classify_reply("Suite à votre candidature", "Nous souhaitons vous proposer un entretien visio.") == "Entretien"
+    assert classify_reply("Votre candidature Data Analyst", "Nous sommes au regret de ne pas retenir votre dossier.") == "Refus"
+    assert classify_reply("Accusé de réception", "Nous avons bien reçu votre candidature.") == "AR"
+    assert classify_reply("Newsletter", "Découvrez nos nouveautés du mois.") is None
+
+    folder = generate_kit_for_offer(
+        company="Oney",
+        title="Stage Data Analyst F/H",
+        location="Croix",
+        duration_text="Stage — ⚠️ 6 mois (à négocier 3 mois)",
+        dedup_id="abcdef1234567890",
+        is_alternance=False,
+        base_dir=tmp_path,
+    )
+    assert (folder / "CV_Maxime_Navellier_oney.pdf").exists()
+    assert (folder / "LM_Maxime_Navellier_oney.pdf").exists()
+    assert (folder / "message_court.txt").exists()
 
 
 def test_deduplication_across_sources(tmp_path):

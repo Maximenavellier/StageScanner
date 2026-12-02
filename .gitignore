@@ -4,4 +4,5 @@ service_account.json
 __pycache__/
 logs/
 data/
+candidatures/
 .pytest_cache/

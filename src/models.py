@@ -85,4 +85,6 @@ class Offer:
             "",
             "",
             self.dedup_id,
+            "À remplir soi-même",
+            "",
         ]
