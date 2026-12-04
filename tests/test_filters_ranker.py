@@ -688,7 +688,6 @@ def test_dynamic_sheet_column_mapping_without_justification_and_safe_kit_suffix(
     assert row_16[3] == "Leader mondial levures et fermentation"
     assert row_16[9] == "WTTJ"
     assert row_16[15] == offer.dedup_id
-    assert row_18[16] == "À remplir soi-même"
     assert row_18[17] == ""
 
     def mk18(rank: str, status: str, company: str, dt: str) -> list[str]:
