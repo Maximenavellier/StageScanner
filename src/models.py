@@ -200,8 +200,6 @@ class Offer:
                 fields["followup_at"],
                 fields["notes"],
                 fields["dedup_id"],
-                fields["send_mode"],
-                fields["kit_folder"],
             ]
         row: list[str] = []
         for header in headers:
