@@ -656,18 +656,18 @@ def test_deduplication_across_sources(tmp_path):
 
 def test_dynamic_sheet_column_mapping_without_justification_and_safe_kit_suffix(tmp_path):
     stages_headers = [h for h in DEFAULT_SHEET_HEADERS if h != "Justification classement"]
-    assert len(stages_headers) == 18
+    assert len(stages_headers) == 16
 
     col_map = resolve_sheet_columns(stages_headers)
     assert "justification" not in col_map
     assert "benefits" not in col_map
+    assert "send_mode" not in col_map
+    assert "kit_folder" not in col_map
     assert col_map["company_summary"] == 3
     assert col_map["work_mode"] == 7
     assert col_map["notes"] == 14
     assert col_map["dedup_id"] == 15
-    assert col_map["send_mode"] == 16
-    assert col_map["kit_folder"] == 17
-    assert [index_to_col_letter(i) for i in (14, 15, 16, 17, 18)] == ["O", "P", "Q", "R", "S"]
+    assert [index_to_col_letter(i) for i in (14, 15, 16)] == ["O", "P", "Q"]
 
     offer = Offer(
         title="Stage Data Analyst",
@@ -678,16 +678,16 @@ def test_dynamic_sheet_column_mapping_without_justification_and_safe_kit_suffix(
         company_summary="Leader mondial levures et fermentation",
         justification="Top entreprise",
     )
-    row_19 = offer.to_sheet_row()
-    row_18 = offer.to_sheet_row(stages_headers)
-    assert len(row_19) == 19
-    assert len(row_18) == 18
-    assert row_19[3] == "Leader mondial levures et fermentation"
-    assert row_19[9] == "Top entreprise"
-    assert row_19[16] == offer.dedup_id
-    assert row_18[3] == "Leader mondial levures et fermentation"
-    assert row_18[9] == "WTTJ"
-    assert row_18[15] == offer.dedup_id
+    row_17 = offer.to_sheet_row()
+    row_16 = offer.to_sheet_row(stages_headers)
+    assert len(row_17) == 17
+    assert len(row_16) == 16
+    assert row_17[3] == "Leader mondial levures et fermentation"
+    assert row_17[9] == "Top entreprise"
+    assert row_17[16] == offer.dedup_id
+    assert row_16[3] == "Leader mondial levures et fermentation"
+    assert row_16[9] == "WTTJ"
+    assert row_16[15] == offer.dedup_id
     assert row_18[16] == "À remplir soi-même"
     assert row_18[17] == ""
 
